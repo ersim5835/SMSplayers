@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SMSplayers – Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --card: #12182a;
+      --text: #e8eaf0;
+      --muted: #9aa3b5;
+      --accent: #7c4dff;
+      --border: #1e2740;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+    .meta { color: var(--muted); font-size: 0.95rem; }
+    nav.lang {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    nav.lang a {
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    nav.lang a:hover { border-color: var(--accent); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 22px 8px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 1.05rem;
+      color: #d0d5e2;
+    }
+    p, li { color: var(--text); }
+    ul { padding-left: 1.2rem; }
+    li { margin-bottom: 6px; }
+    .muted { color: var(--muted); }
+    footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>SMSplayers – Privacy Policy</h1>
+      <p class="meta">Last updated: 2026 &nbsp;·&nbsp; Gizlilik Politikası / Privacy Policy</p>
+      <nav class="lang">
+        <a href="#en">English</a>
+        <a href="#tr">Türkçe</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="disclaimer.html">Disclaimer</a>
+      </nav>
+    </header>
+
+    <section id="en">
+      <h2>Privacy Policy (English)</h2>
+
+      <h3>1. Overview</h3>
+      <p>SMSplayers (“the app”) respects your privacy. This policy explains what data is and is not processed.</p>
+
+      <h3>2. Data we do not collect</h3>
+      <p>The app does not intentionally collect, upload, or sell:</p>
+      <ul>
+        <li>Identity, email, phone, or account data (there is no account system)</li>
+        <li>Advertising IDs or tracking data</li>
+        <li>Analytics / crash-reporting services (none are integrated)</li>
+        <li>Location data</li>
+        <li>Contacts, photos, or the full file gallery (if you pick a WireGuard <code>.conf</code>, only that file is read locally; it is not uploaded)</li>
+      </ul>
+
+      <h3>3. Data stored on device only</h3>
+      <p>Kept only on your device (SharedPreferences / local storage):</p>
+      <ul>
+        <li>Profile names and M3U / EPG URLs you enter</li>
+        <li>Favorites, group order, hidden / locked groups</li>
+        <li>Playback and network settings (DNS, User-Agent, proxy)</li>
+        <li>Parental PIN hash</li>
+        <li>Accepted legal-text version</li>
+        <li>Optional WireGuard configuration text</li>
+      </ul>
+      <p>This data is not sent to any developer server. Uninstalling the app removes it with the app data.</p>
+
+      <h3>4. Network traffic</h3>
+      <p>Playlist download and playback requests go to the addresses you provide (M3U / stream servers). The developer does not intermediate this traffic and cannot see its content.</p>
+      <p>The full (APK) build includes an optional WireGuard VPN feature; the Play Store build does not. If you use VPN, traffic is routed according to the WireGuard configuration you supply; the app does not operate its own VPN servers.</p>
+
+      <h3>5. Third parties</h3>
+      <ul>
+        <li><strong>Google Play Services / Chromecast:</strong> If Google services are present on the device, Cast may use them; Google’s own privacy policy applies.</li>
+        <li><strong>Stream / playlist servers:</strong> Entirely third-party servers you choose.</li>
+        <li><strong>DNS-over-HTTPS provider:</strong> The DNS you choose in settings (Cloudflare, Google, etc.) receives domain-name lookups.</li>
+        <li><strong>Connection test:</strong> Only when you press "Test connection", an HTTPS request goes to ipinfo.io to show your visible IP address.</li>
+        <li><strong>Ads (Play free build only):</strong> Google AdMob; advertising ID and device information may be processed by Google, and a consent form is shown in the EU/EEA. The Pro and APK (Full) builds have no ads.</li>
+        <li><strong>Update check (APK/Full build only):</strong> Can be turned off in Settings → About. When on, at most once a day an HTTPS request goes to GitHub (api.github.com); GitHub can see your IP address and the app version. The Play Store builds do not have this feature.</li>
+      </ul>
+
+      <h3>6. Children</h3>
+      <p>The app does not knowingly collect data from children under 13. Parental controls run only on-device.</p>
+
+      <h3>7. Your rights</h3>
+      <p>Because data stays on your device, you can clear it in settings or by uninstalling the app. “Delete all data” wipes local records.</p>
+
+      <h3>8. Changes</h3>
+      <p>This policy may be updated. Material changes may increase the legal-text version in the app and require re-acceptance.</p>
+
+      <h3>9. Contact</h3>
+      <p>For privacy questions, use the in-app <strong>About</strong> section.</p>
+    </section>
+
+    <section id="tr">
+      <h2>Gizlilik Politikası (Türkçe)</h2>
+
+      <h3>1. Genel</h3>
+      <p>SMSplayers (“uygulama”) kullanıcı gizliliğine saygı gösterir. Bu politika, hangi verilerin işlendiğini ve işlenmediğini açıklar.</p>
+
+      <h3>2. Toplanmayan veriler</h3>
+      <p>Uygulama aşağıdaki verileri bilerek toplamaz, sunucuya göndermez veya satmaz:</p>
+      <ul>
+        <li>Kimlik, e-posta, telefon veya hesap bilgisi (hesap sistemi yoktur)</li>
+        <li>Reklam kimliği veya izleme (tracking) verisi</li>
+        <li>Analitik / çökme raporlama servisleri (entegre edilmemiştir)</li>
+        <li>Konum bilgisi</li>
+        <li>Rehber, fotoğraf veya dosya galerisi (kullanıcı WireGuard <code>.conf</code> seçerse yalnızca seçilen dosya okunur; yüklenmez)</li>
+      </ul>
+
+      <h3>3. Cihazda saklanan veriler</h3>
+      <p>Yalnızca cihazınızda (SharedPreferences / yerel depolama) tutulur:</p>
+      <ul>
+        <li>Sizin girdiğiniz profil adları ve M3U / EPG URL’leri</li>
+        <li>Favoriler, grup sırası, gizlenen / kilitlenen gruplar</li>
+        <li>Oynatma ve ağ ayarları (DNS, User-Agent, proxy)</li>
+        <li>Ebeveyn PIN özeti (hash)</li>
+        <li>Yasal metin kabul sürümü</li>
+        <li>İsteğe bağlı WireGuard yapılandırma metni</li>
+      </ul>
+      <p>Bu veriler geliştirici sunucusuna iletilmez. Uygulamayı silerseniz işletim sistemi ile birlikte silinir.</p>
+
+      <h3>4. Ağ trafiği</h3>
+      <p>Oynatma ve liste indirme istekleri, sizin girdiğiniz adreslere (M3U / yayın sunucuları) gider. Geliştirici bu trafiğin aracısı değildir ve içeriğini görmez.</p>
+      <p>Uygulamanın tam (APK) sürümünde isteğe bağlı bir WireGuard VPN özelliği bulunur; Play Store sürümünde bulunmaz. VPN kullanırsanız trafik, sizin sağladığınız WireGuard yapılandırmasına göre yönlendirilir; uygulama kendi VPN sunucusunu işletmez.</p>
+
+      <h3>5. Üçüncü taraflar</h3>
+      <ul>
+        <li><strong>Google Play Hizmetleri / Chromecast:</strong> Cihazda Google hizmetleri varsa Cast özelliği bunları kullanabilir; Google’ın kendi gizlilik politikası geçerlidir.</li>
+        <li><strong>Yayın / liste sunucuları:</strong> Tamamen sizin seçtiğiniz üçüncü taraf sunuculardır.</li>
+        <li><strong>DNS-over-HTTPS sağlayıcısı:</strong> Ayarlarda seçtiğiniz DNS (Cloudflare, Google vb.) alan adı sorgularını alır.</li>
+        <li><strong>Bağlantı testi:</strong> Yalnızca siz "Bağlantıyı test et"e bastığınızda görünen IP adresinizi öğrenmek için ipinfo.io'ya HTTPS isteği gider.</li>
+        <li><strong>Reklamlar (yalnızca Play ücretsiz sürümü):</strong> Google AdMob; reklam kimliği ve cihaz bilgileri Google tarafından işlenebilir, AB/EEA'da onay formu sunulur. Pro ve APK (Full) sürümlerinde reklam yoktur.</li>
+        <li><strong>Güncelleme denetimi (yalnızca APK/Full sürüm):</strong> Ayarlar → Hakkında'dan kapatılabilir. Açıkken en fazla günde bir kez GitHub'a (api.github.com) HTTPS isteği gider; GitHub IP adresinizi ve uygulama sürümünü görebilir. Play Store sürümlerinde bu özellik yoktur.</li>
+      </ul>
+
+      <h3>6. Çocuklar</h3>
+      <p>Uygulama bilerek 13 yaş altı çocuklardan veri toplamaz. Ebeveyn denetimi yalnızca cihaz üzerinde çalışır.</p>
+
+      <h3>7. Haklarınız</h3>
+      <p>Verileriniz cihazınızda olduğu için bunları ayarlardan silebilir veya uygulamayı kaldırarak tamamen yok edebilirsiniz. “Tüm verileri sil” seçeneği yerel kayıtları temizler.</p>
+
+      <h3>8. Değişiklikler</h3>
+      <p>Bu politika güncellenebilir. Önemli değişikliklerde yasal metin sürümü artırılarak yeniden onay istenebilir.</p>
+
+      <h3>9. İletişim</h3>
+      <p>Gizlilik soruları için uygulama içi <strong>Hakkında</strong> bölümünü kullanın.</p>
+    </section>
+
+    <footer>
+      SMSplayers &nbsp;·&nbsp; User-provided playlists only &nbsp;·&nbsp; No content is supplied by the app
+    </footer>
+  </div>
+</body>
+</html>

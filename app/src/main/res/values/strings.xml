@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SMSplayers</string>
+    <string name="app_name_debug">SMSplayers (Debug)</string>
+    <string name="legal_short">SMSplayers içerik sağlamaz. Yalnızca sizin eklediğiniz M3U listelerini oynatır. Listelerin yasallığı sizin sorumluluğunuzdadır. Veriler yalnızca cihazınızda saklanır.</string>
+</resources>
