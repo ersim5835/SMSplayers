@@ -41,7 +41,7 @@ fun PinDialog(title: String, onSubmit: (String) -> Boolean, onDismiss: () -> Uni
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocusWhenReady() }
     val submit = {
         if (pin.length >= 4) {
             if (!onSubmit(pin)) { wrong = true; pin = "" }

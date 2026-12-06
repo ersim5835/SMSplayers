@@ -129,7 +129,7 @@ fun GroupBadge(info: GroupInfo?, fallback: ImageVector = Icons.Default.Folder) {
 @Composable
 private fun CategoryCard(
     title: String, count: String, icon: ImageVector, colors: List<Color>, enabled: Boolean,
-    modifier: Modifier, onClick: () -> Unit
+    modifier: Modifier, focusRequester: FocusRequester? = null, onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -139,7 +139,9 @@ private fun CategoryCard(
         color = if (focused) Brand.Select.copy(alpha = 0.85f) else Brand.Glass,
         border = BorderStroke(1.dp, if (focused) Brand.Select else Brand.GlassBorder),
         interactionSource = interaction,
-        modifier = modifier.focusRing(interaction, shape)
+        modifier = modifier
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .focusRing(interaction, shape)
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -199,6 +201,17 @@ fun HomeScreen(vm: SmsplayersViewModel) {
     val movieCount = if (counts.second == 0) "Listede yok" else "${counts.second} film"
     val seriesCount = if (counts.third == 0) "Listede yok" else "${counts.third} dizi"
     val p = vm.current
+    // TV: ilk (kullanılabilir) karta başlangıç odağı; yoksa ilk OK basışı sadece odağı kurar
+    val firstFocus = remember { FocusRequester() }
+    val firstEnabled = when {
+        counts.first > 0 -> 0
+        counts.second > 0 -> 1
+        counts.third > 0 -> 2
+        else -> -1
+    }
+    LaunchedEffect(firstEnabled) {
+        if (vm.isTv && firstEnabled >= 0) firstFocus.requestFocusWhenReady()
+    }
 
     Column(Modifier.fillMaxSize().background(Brand.background).brandGlow()) {
         TopBar(onBack = { vm.back() })
@@ -226,16 +239,16 @@ fun HomeScreen(vm: SmsplayersViewModel) {
             if (landscape) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val m = Modifier.weight(1f)
-                    CategoryCard("Kanallar", liveCount, Icons.Default.LiveTv, live, counts.first > 0, m) { vm.openCategory(ContentType.LIVE) }
-                    CategoryCard("Filmler", movieCount, Icons.Default.Movie, movie, counts.second > 0, m) { vm.openCategory(ContentType.MOVIE) }
-                    CategoryCard("Diziler", seriesCount, Icons.Default.VideoLibrary, series, counts.third > 0, m) { vm.openCategory(ContentType.SERIES) }
+                    CategoryCard("Kanallar", liveCount, Icons.Default.LiveTv, live, counts.first > 0, m, focusRequester = if (firstEnabled == 0) firstFocus else null) { vm.openCategory(ContentType.LIVE) }
+                    CategoryCard("Filmler", movieCount, Icons.Default.Movie, movie, counts.second > 0, m, focusRequester = if (firstEnabled == 1) firstFocus else null) { vm.openCategory(ContentType.MOVIE) }
+                    CategoryCard("Diziler", seriesCount, Icons.Default.VideoLibrary, series, counts.third > 0, m, focusRequester = if (firstEnabled == 2) firstFocus else null) { vm.openCategory(ContentType.SERIES) }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val m = Modifier.fillMaxWidth()
-                    CategoryCard("Kanallar", liveCount, Icons.Default.LiveTv, live, counts.first > 0, m) { vm.openCategory(ContentType.LIVE) }
-                    CategoryCard("Filmler", movieCount, Icons.Default.Movie, movie, counts.second > 0, m) { vm.openCategory(ContentType.MOVIE) }
-                    CategoryCard("Diziler", seriesCount, Icons.Default.VideoLibrary, series, counts.third > 0, m) { vm.openCategory(ContentType.SERIES) }
+                    CategoryCard("Kanallar", liveCount, Icons.Default.LiveTv, live, counts.first > 0, m, focusRequester = if (firstEnabled == 0) firstFocus else null) { vm.openCategory(ContentType.LIVE) }
+                    CategoryCard("Filmler", movieCount, Icons.Default.Movie, movie, counts.second > 0, m, focusRequester = if (firstEnabled == 1) firstFocus else null) { vm.openCategory(ContentType.MOVIE) }
+                    CategoryCard("Diziler", seriesCount, Icons.Default.VideoLibrary, series, counts.third > 0, m, focusRequester = if (firstEnabled == 2) firstFocus else null) { vm.openCategory(ContentType.SERIES) }
                 }
             }
             Spacer(Modifier.height(22.dp))
@@ -323,9 +336,7 @@ fun BrowseScreen(
         if (state.focusedIndex >= shown.size) state.focusedIndex = (shown.size - 1).coerceAtLeast(0)
     }
     LaunchedEffect(searchOpen) {
-        if (!searchOpen) {
-            try { listFocus.requestFocus() } catch (_: Exception) { }
-        }
+        if (!searchOpen) listFocus.requestFocusWhenReady()
     }
     LaunchedEffect(state.focusedIndex, shown.size, searchOpen) {
         if (searchOpen || !isTv || state.focusedIndex < 0) return@LaunchedEffect
@@ -769,16 +780,18 @@ private fun GroupRow(
     val focused by interaction.collectIsFocusedAsState()
     val active = focused || selected
     val shape = RoundedCornerShape(16.dp)
+    // Not: focusRequester, odaklanabilen düğümden (clickable) ÖNCE gelmelidir; clickable zaten odaklanabilir
+    // olduğundan ayrıca focusable() eklenmez (çift odak hedefi OK tuşunu yutup çift tıklama gerektiriyordu).
     var mod = Modifier
         .fillMaxWidth()
         .padding(horizontal = 8.dp, vertical = 4.dp)
+    if (focusRequester != null) mod = mod.focusRequester(focusRequester)
+    mod = mod
         .onFocusChanged { if (it.isFocused) onFocused() }
-        .focusable(interactionSource = interaction)
         .clip(shape)
         .background(if (active) Brand.Select.copy(alpha = 0.88f) else Brand.Glass)
         .border(1.dp, if (active) Brand.Select else Brand.GlassBorder, shape)
         .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-    if (focusRequester != null) mod = mod.focusRequester(focusRequester)
 
     Row(
         mod.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -819,8 +832,8 @@ fun GroupsScreen(vm: SmsplayersViewModel, kind: ContentType) {
     var searchOpen by remember { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
     BackHandler { vm.back() }
-    LaunchedEffect(shown) {
-        try { firstFocus.requestFocus() } catch (_: Exception) {}
+    LaunchedEffect(shown, searchOpen) {
+        if (vm.isTv && !searchOpen) firstFocus.requestFocusWhenReady()
     }
 
     Column(Modifier.fillMaxSize().background(Brand.background).padding(horizontal = 28.dp)) {
@@ -919,7 +932,7 @@ fun SubGroupsScreen(vm: SmsplayersViewModel, kind: ContentType, parent: String) 
     val firstFocus = remember { FocusRequester() }
     BackHandler { vm.back() }
     LaunchedEffect(subs) {
-        try { firstFocus.requestFocus() } catch (_: Exception) {}
+        if (vm.isTv) firstFocus.requestFocusWhenReady()
     }
 
     Column(Modifier.fillMaxSize().background(Brand.background).padding(horizontal = 28.dp)) {

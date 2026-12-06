@@ -118,3 +118,9 @@ gradle-wrapper.jar pakette yok. Android Studio'da projeyi açın (Gradle'ı kend
 - Düzeltme: "Tüm verileri sil"den sonra diziler yeniden platform (marka) gruplarına düşüyordu; artık alfabetik kalır.
 - Düzeltme: kullanıcı değiştirirken eski kullanıcının EPG'si yeni listenin üstüne yazılabiliyordu.
 - Düzeltme: gizlilik metninin İngilizce kısmında DNS-over-HTTPS, bağlantı testi (ipinfo.io) ve reklam maddeleri eksikti.
+
+## v2.12
+- TV: menülerde ve kanal listelerinde ilk OK basışının yalnızca odağı kurması (çift tıklama gerekmesi) düzeltildi:
+  alt grup satırlarında `focusRequester` yanlış sırada ve çift `focusable` vardı; ana sayfada başlangıç odağı yoktu;
+  odak istekleri ekran hazır olana kadar yeniden denenir (`FocusUtil.kt`).
+- Güncelleme deposu (`UPDATE_REPO`) ve GitHub Actions SDK-lisans adımı ayarlandı.
