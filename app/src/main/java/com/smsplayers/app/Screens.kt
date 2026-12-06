@@ -500,14 +500,20 @@ fun BrowseScreen(
                 val e = shown[index]
                 val ch = e.channel
                 val now = if (ch != null && ch.type == ContentType.LIVE) vm.nowNext(ch, nowMs).first else null
-                val selected = index == state.focusedIndex
+                val selected = index == state.focusedIndex && (vm.isTv || state.picked)
                 val rowInteraction = remember { MutableInteractionSource() }
                 ListItem(
+                    // ListItem kendi container rengini çizdiği için vurgu rengi 'colors' ile verilmeli
+                    // (Modifier.background onun altında kalıp görünmüyordu).
+                    colors = ListItemDefaults.colors(
+                        containerColor = if (selected) Brand.Select.copy(alpha = 0.85f) else Color.Transparent
+                    ),
                     modifier = Modifier
                         .focusRing(rowInteraction, RoundedCornerShape(12.dp))
-                        .background(if (selected) Brand.Select.copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable {
                             state.focusedIndex = index
+                            state.picked = true
                             vm.setQueue(shown.mapNotNull { it.channel })
                             onPick(e)
                         },

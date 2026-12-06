@@ -59,7 +59,7 @@ object Brand {
     val Amber = Color(0xFFFCD34D)
     val Red = Color(0xFFFF8A8A)
     /** Seçili / odaklı öğe rengi (liste satırları, düğmeler, kareler). */
-    val Select = Color(0xFFE5484D)
+    val Select = Color(0xFF2D6CDF)
     val Text = Color(0xFFEBEFFA)
     val TextDim = Color(0xFFA6AEC8)
 

@@ -124,3 +124,9 @@ gradle-wrapper.jar pakette yok. Android Studio'da projeyi açın (Gradle'ı kend
   alt grup satırlarında `focusRequester` yanlış sırada ve çift `focusable` vardı; ana sayfada başlangıç odağı yoktu;
   odak istekleri ekran hazır olana kadar yeniden denenir (`FocusUtil.kt`).
 - Güncelleme deposu (`UPDATE_REPO`) ve GitHub Actions SDK-lisans adımı ayarlandı.
+
+## v2.13
+- Liste satırlarında seçili öğe artık görünür: `ListItem` kendi dolgu rengini arka plan modifier'ının üstüne çizdiği için
+  vurgu görünmüyordu; renk `ListItemDefaults.colors(containerColor = ...)` ile veriliyor.
+- Seçim/odak rengi kırmızıdan maviye alındı (`Brand.Select`, Theme.kt).
+- Telefonda ilk satır, henüz bir şey seçilmeden "seçili" görünmez; TV'de kumanda imleci eskisi gibi vurgulanır.

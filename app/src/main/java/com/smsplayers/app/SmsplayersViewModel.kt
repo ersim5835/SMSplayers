@@ -158,6 +158,8 @@ class BrowseState {
     val listState = LazyListState()
     /** TV kumandasıyla seçili satır; oynatıcıdan dönünce korunur. */
     var focusedIndex by mutableIntStateOf(0)
+    /** Dokunmatik cihazda: bu listeden en az bir öğe seçildi mi? (seçili satırı ancak o zaman vurgula) */
+    var picked by mutableStateOf(false)
 }
 
 /** PIN sorulması gereken bir işlem. */
