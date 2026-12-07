@@ -72,8 +72,8 @@ android {
         applicationId = "com.smsplayers.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 26
-        versionName = "2.13"
+        versionCode = 28
+        versionName = "2.15"
 
         // WireGuard native kütüphaneleri için
         ndk {

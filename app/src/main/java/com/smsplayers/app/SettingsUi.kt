@@ -171,6 +171,7 @@ fun SettingsRoute(vm: SmsplayersViewModel, page: SettingsPage) {
         SettingsPage.NETWORK -> SettingsNetwork(vm)
         SettingsPage.PARENTAL -> SettingsParental(vm)
         SettingsPage.LISTS -> SettingsLists(vm)
+        SettingsPage.GROUPING -> SettingsGrouping(vm)
         SettingsPage.PROFILES -> SettingsProfiles(vm)
         SettingsPage.ABOUT -> SettingsAbout(vm)
         SettingsPage.LEGAL -> SettingsLegal(vm)
@@ -221,6 +222,9 @@ private fun SettingsMain(vm: SmsplayersViewModel) {
         SettingsCard {
             SettingRow(Icons.Default.PlayCircleOutline, Brand.Orange, "Oynatma", "Saat, ekran sayısı, görüntü oranı, otomatik giriş",
                 onClick = { vm.navigate(Screen.Settings(SettingsPage.PLAYER)) })
+            RowDivider()
+            SettingRow(Icons.Default.Category, Brand.Pink, "Alt kategoriler", "Kanal, film ve dizi gruplama biçimi, yeni vizyon / son eklenenler",
+                onClick = { vm.navigate(Screen.Settings(SettingsPage.GROUPING)) })
             RowDivider()
             SettingRow(Icons.Default.Reorder, Brand.Cyan, "Listeleri düzenle", "Kategorilere göre grupları sırala, gizle, kilitle",
                 onClick = { vm.navigate(Screen.Settings(SettingsPage.LISTS)) })
@@ -306,6 +310,71 @@ private fun SettingsPlayer(vm: SmsplayersViewModel) {
             ) { vm.changeTvSingleLive(it) }
         }
         }
+    }
+}
+
+// ---------------------------------------------------------------- Alt kategoriler
+
+@Composable
+private fun SettingsGrouping(vm: SmsplayersViewModel) {
+    val o = vm.groupOptions
+    SettingsScaffold(vm, "Alt kategoriler", "Gruplama biçimi ve özel listeler") {
+        CardTitle("Kanallar")
+        SettingsCard {
+            ChipChoice(
+                listOf(GroupMode.AUTO to "Ülke › tür", GroupMode.PLAYLIST to "Listedeki gruplar", GroupMode.ALPHA to "A–Z"),
+                o.live
+            ) { vm.changeGroupOptions(o.copy(live = it)) }
+        }
+
+        CardTitle("Filmler")
+        SettingsCard {
+            ChipChoice(
+                buildList<Pair<GroupMode, String>> {
+                    add(GroupMode.AUTO to "Yıla göre")
+                    add(GroupMode.PLAYLIST to "Listedeki türler")
+                    add(GroupMode.ALPHA to "A–Z")
+                    if (BuildConfig.FULL_BUILD) add(GroupMode.PLATFORM to "Platforma göre")
+                },
+                o.movies
+            ) { vm.changeGroupOptions(o.copy(movies = it)) }
+            RowDivider()
+            ToggleRow(
+                Icons.Default.NewReleases, Brand.Pink, "“Yeni vizyon” grubu",
+                "Bu yılın filmleri, en yeniler üstte", o.moviesNew
+            ) { vm.changeGroupOptions(o.copy(moviesNew = it)) }
+            RowDivider()
+            ToggleRow(
+                Icons.Default.History, Brand.Cyan, "“Son eklenenler” grubu",
+                "Listeye en son eklenen filmler", o.moviesRecent
+            ) { vm.changeGroupOptions(o.copy(moviesRecent = it)) }
+        }
+
+        CardTitle("Diziler")
+        SettingsCard {
+            ChipChoice(
+                buildList<Pair<GroupMode, String>> {
+                    add(GroupMode.AUTO to "A–Z")
+                    add(GroupMode.PLAYLIST to "Listedeki gruplar")
+                    if (BuildConfig.FULL_BUILD) add(GroupMode.PLATFORM to "Platforma göre")
+                },
+                o.series
+            ) { vm.changeGroupOptions(o.copy(series = it)) }
+            RowDivider()
+            ToggleRow(
+                Icons.Default.History, Brand.Cyan, "“Son eklenenler” grubu",
+                "Listeye en son eklenen diziler", o.seriesRecent
+            ) { vm.changeGroupOptions(o.copy(seriesRecent = it)) }
+        }
+
+        Text(
+            "“Listedeki gruplar”, sağlayıcınızın verdiği grup adlarını olduğu gibi kullanır. " +
+                "“Son eklenenler”, adreslerdeki içerik numarasına (yoksa listedeki sıraya) göre belirlenir; " +
+                "“Yeni vizyon” ise film adındaki yıla bakar. Değişiklik listeyi yeniden indirmeden hemen uygulanır.",
+            Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

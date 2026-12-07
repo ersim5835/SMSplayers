@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -29,9 +30,10 @@ const val MAX_TILES = 6
 
 /** Açılışta bu süreden yeni bir liste önbelleği varsa yeniden indirilmez. */
 private const val CACHE_TTL_MS = 6L * 60 * 60 * 1000
+private const val EPG_TTL_MS = 6L * 60 * 60 * 1000
 const val FAV_KEY = "★favoriler"
 
-enum class SettingsPage { MAIN, PLAYER, NETWORK, PARENTAL, LISTS, PROFILES, ABOUT, LEGAL }
+enum class SettingsPage { MAIN, PLAYER, NETWORK, PARENTAL, LISTS, GROUPING, PROFILES, ABOUT, LEGAL }
 
 /** Görüntü oranı: 0 = sığdır, 1 = ekranı doldur (uzat), 2 = yakınlaştır (kırp). */
 const val RESIZE_FIT = 0
@@ -61,7 +63,11 @@ data class Entry(
     val logo: String?,
     val group: String,
     val channel: Channel? = null,
-    val seriesTitle: String? = null
+    val seriesTitle: String? = null,
+    /** Eklenme sırası (büyük = daha yeni): adresteki içerik numarası ya da listedeki konum. */
+    val order: Long = 0L,
+    /** Filmlerde yayın yılı (bilinmiyorsa 0). */
+    val year: Int = 0
 )
 
 data class GroupInfo(val name: String, val count: Int, val platform: Platform? = null)
@@ -81,32 +87,65 @@ class Sections(
 }
 
 /**
- * Listeyi Kanallar / Filmler / Diziler olarak ayırır.
- * seriesByPlatform: diziler, listedeki grup adlarına göre platform benzeri gruplara ayrılır.
+ * Listeyi Kanallar / Filmler / Diziler olarak ayırır; alt gruplar [GroupOptions] ile seçilen biçime göre kurulur.
  */
-fun buildSections(channels: List<Channel>, seriesByPlatform: Boolean): Sections {
+fun buildSections(channels: List<Channel>, opts: GroupOptions): Sections {
     val live = ArrayList<Entry>()
     val movies = ArrayList<Entry>()
     val seriesMap = LinkedHashMap<String, MutableList<Channel>>()
+    val seriesLastPos = HashMap<String, Int>()
+    val seriesMaxId = HashMap<String, Long>()
+    val moviePlatform = HashMap<String, Platform>()
+
+    // Adreslerdeki içerik numarası güvenilir mi? (güvenilirse "son eklenenler" numaraya, değilse listedeki konuma göre)
+    var vodCount = 0
+    var vodWithId = 0
+    for (c in channels) if (c.type != ContentType.LIVE) {
+        vodCount++
+        if (streamId(c.url) >= 0) vodWithId++
+    }
+    val useIds = vodCount > 0 && vodWithId * 10 >= vodCount * 6
+
+    var pos = 0
     for (c in channels) {
+        pos++
         when (c.type) {
-            ContentType.LIVE -> live += Entry(c.url, c.name, c.group, c.logo, c.group, channel = c)
-            ContentType.MOVIE -> movies += Entry(c.url, c.name, c.group, c.logo, c.group, channel = c)
-            ContentType.SERIES -> seriesMap.getOrPut(c.seriesTitle ?: c.name) { mutableListOf() } += c
+            ContentType.LIVE -> {
+                val g = groupFor(c, opts.live)
+                live += Entry(c.url, c.name, g, c.logo, g, channel = c)
+            }
+            ContentType.MOVIE -> {
+                val g = groupFor(c, opts.movies)
+                if (opts.movies == GroupMode.PLATFORM && g != ADULT_GROUP) Platforms.byName(g)?.let { moviePlatform[g] = it }
+                movies += Entry(
+                    c.url, c.name, g, c.logo, g, channel = c,
+                    order = if (useIds) maxOf(streamId(c.url), 0L) else pos.toLong(),
+                    year = yearOf(c)
+                )
+            }
+            ContentType.SERIES -> {
+                val t = c.seriesTitle ?: c.name
+                seriesMap.getOrPut(t) { mutableListOf() } += c
+                seriesLastPos[t] = pos
+                val id = streamId(c.url)
+                if (id > (seriesMaxId[t] ?: -1L)) seriesMaxId[t] = id
+            }
         }
     }
 
     // Diziler: listedeki sırayla (grup sırası için), sonra ada göre sıralı gösterim
+    val byPlatform = opts.series == GroupMode.PLATFORM
+    val byPlaylist = opts.series == GroupMode.PLAYLIST
     val seriesPlatform = HashMap<String, Platform>()
     val seriesInOrder = seriesMap.map { (title, eps) ->
         val adult = eps.any { it.group == ADULT_GROUP }
-        // Orijinal group-title (ayrıştırıcı artık saklıyor); platform tespiti buna bakar
+        // Orijinal group-title (ayrıştırıcı saklıyor); platform tespiti buna bakar
         val original = eps.groupingBy { it.rawGroup.orEmpty() }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
-        val platform = if (seriesByPlatform && !adult) Platforms.detect(original, eps.firstOrNull()?.name) else null
+        val platform = if (byPlatform && !adult) Platforms.detect(original, eps.firstOrNull()?.name) else null
         val group = when {
             adult -> ADULT_GROUP
             platform != null -> platform.name
-            seriesByPlatform -> original.ifBlank { "Diğer" }
+            byPlatform || byPlaylist -> original.ifBlank { "Diğer" }
             else -> M3uParser.letterKey(title)
         }
         if (platform != null) seriesPlatform[group] = platform
@@ -116,31 +155,32 @@ fun buildSections(channels: List<Channel>, seriesByPlatform: Boolean): Sections 
             subtitle = if (platform != null && original.isNotBlank() && original != platform.name) "${eps.size} bölüm · $original" else "${eps.size} bölüm",
             logo = eps.firstNotNullOfOrNull { it.logo },
             group = group,
-            seriesTitle = title
+            seriesTitle = title,
+            order = if (useIds) maxOf(seriesMaxId[title] ?: 0L, 0L) else (seriesLastPos[title] ?: 0).toLong()
         )
     }
     val series = seriesInOrder.sortedBy { it.title.lowercase() }
     val episodes = seriesMap.mapValues { (_, v) -> v.sortedWith(compareBy({ it.season }, { it.episode }, { it.name })) }
 
-    fun groupsInOrder(list: List<Entry>): List<GroupInfo> {
+    fun groupsInOrder(list: List<Entry>, platforms: Map<String, Platform>): List<GroupInfo> {
         val counts = LinkedHashMap<String, Int>()
         for (e in list) counts[e.group] = (counts[e.group] ?: 0) + 1
-        return counts.map { GroupInfo(it.key, it.value, seriesPlatform[it.key]) }
+        return counts.map { GroupInfo(it.key, it.value, platforms[it.key]) }
     }
 
-    val seriesGroups = groupsInOrder(seriesInOrder).let { g ->
-        if (!seriesByPlatform) g
+    val seriesGroups = groupsInOrder(seriesInOrder, seriesPlatform).let { g ->
+        if (!byPlatform) g
         else {
             // Önce bilinen platform grupları, sonra diğer gruplar listedeki sırayla
             val rank = Platforms.all.withIndex().associate { it.value.name to it.index }
             g.sortedBy { rank[it.name] ?: Int.MAX_VALUE }
         }
     }
-    val movieGroups = groupsInOrder(movies).sortedWith(
+    val movieGroups = groupsInOrder(movies, moviePlatform).sortedWith(
         compareByDescending<GroupInfo> { it.name.toIntOrNull() ?: -1 }.thenBy { it.name }
     )
     // Canlı: ülke bazlı üst grup (Türkiye · Spor → Türkiye); Türkiye en üstte
-    val liveRaw = groupsInOrder(live)
+    val liveRaw = groupsInOrder(live, emptyMap())
     val liveCountryCounts = LinkedHashMap<String, Int>()
     for (g in liveRaw) {
         val country = g.name.substringBefore(" · ", g.name)
@@ -256,7 +296,12 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         val e = prefs.edit()
         prefs.all.keys.filter { it.endsWith(":${p.id}") || it.contains(":${p.id}:") }.forEach { e.remove(it) }
         e.apply()
-        runCatching { File(getApplication<Application>().filesDir, "pl_${p.id}.m3u").delete() }
+        runCatching {
+            val dir = getApplication<Application>().filesDir
+            File(dir, "pl_${p.id}.m3u").delete()
+            File(dir, "pl_${p.id}.bin").delete()
+            File(dir, "pl_epg_${p.id}.xml").delete()
+        }
         if (current?.id == p.id) {
             current = null
             clearLoaded()
@@ -288,6 +333,7 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun clearLoaded() {
         loadJob?.cancel()
+        refreshJob?.cancel()
         epgJob?.cancel(); epgLoading = false
         channels = emptyList(); sections = Sections.EMPTY; epg = emptyMap(); epgNames = emptyMap()
         for (i in tiles.indices) tiles[i] = null
@@ -303,9 +349,11 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
     var channels by mutableStateOf<List<Channel>>(emptyList()); private set
     var sections by mutableStateOf(Sections.EMPTY); private set
     var favorites by mutableStateOf(prefs.getStringSet("fav", emptySet()) ?: emptySet()); private set
-    /** Diziler her zaman alfabetik gruplanır (platform gruplaması kaldırıldı). */
-    var seriesByPlatform by mutableStateOf(false); private set
+    /** Alt kategori düzeni (Ayarlar → Alt kategoriler). */
+    var groupOptions by mutableStateOf(readGroupOptions())
+        private set
     private var loadJob: Job? = null
+    private var refreshJob: Job? = null
     private var loadToken: Any? = null
 
     /** Seçili kullanıcının listesini (yeniden) indirir. */
@@ -318,17 +366,19 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         val url = p.url.trim()
         if (url.isBlank()) return
         loadJob?.cancel()
+        refreshJob?.cancel()
         val token = Any()
         loadToken = token
         loadingId = p.id; error = null
         loadStatus = "Bağlanılıyor…"
         val c = client
-        val byPlatform = seriesByPlatform
+        val opts = groupOptions
         loadJob = viewModelScope.launch {
             try {
                 val app = getApplication<Application>()
-                val (pl, sec) = withContext(Dispatchers.IO) {
+                val (pl, sec, stale) = withContext(Dispatchers.IO) {
                     val cache = File(app.filesDir, "pl_${p.id}.m3u")
+                    val bin = File(app.filesDir, "pl_${p.id}.bin")
                     val cancelled = { !isActive }
                     val parseCache = {
                         loadStatus = "Liste işleniyor…"
@@ -339,20 +389,29 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
                             }
                         }
                     }
-                    val fresh = !force && cache.exists() && cache.length() > 0 &&
-                        System.currentTimeMillis() - cache.lastModified() < CACHE_TTL_MS
+                    val saveBin = { x: Playlist -> runCatching { PlaylistBin.write(bin, cache, x) } }
+                    val downloadAndParse = {
+                        fetchToCache(c, url, cache, app, cancelled) { loadStatus = "İndiriliyor… ${"%.1f".format(java.util.Locale.US, it / 1048576.0)} MB" }
+                        parseCache().also { saveBin(it) }
+                    }
+                    // Açılış / kullanıcı geçişi: ağı bekleme. Önbellek (eski olsa bile) varsa hemen onu kullan;
+                    // eskiyse içerik açıldıktan sonra arka planda yenilenir. "Listeyi yenile" (force) her zaman indirir.
+                    val useCache = !force && cache.exists() && cache.length() > 0
+                    val isStale = useCache && System.currentTimeMillis() - cache.lastModified() >= CACHE_TTL_MS
                     val playlist = try {
-                        if (fresh) loadStatus = "Önbellekten açılıyor…"
-                        else fetchToCache(c, url, cache, app, cancelled) { loadStatus = "İndiriliyor… ${"%.1f".format(java.util.Locale.US, it / 1048576.0)} MB" }
-                        parseCache()
+                        if (useCache) {
+                            loadStatus = "Önbellekten açılıyor…"
+                            PlaylistBin.read(bin, cache) ?: parseCache().also { saveBin(it) }
+                        } else downloadAndParse()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        // Ağ yoksa son indirilen liste (çevrimdışı önbellek) kullanılır
-                        if (cache.exists() && cache.length() > 0) parseCache() else throw e
+                        if (useCache) downloadAndParse() // bozuk önbellek: yeniden indir
+                        else if (cache.exists() && cache.length() > 0) parseCache() // ağ yok: son indirilen liste
+                        else throw e
                     }
                     loadStatus = "Gruplar hazırlanıyor…"
-                    playlist to buildSections(playlist.channels, byPlatform)
+                    Triple(playlist, buildSections(playlist.channels, opts), isStale)
                 }
                 if (pl.channels.isEmpty()) {
                     error = "“${p.name}” listesinde kanal bulunamadı."
@@ -365,6 +424,7 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
                     loadPins()
                     loadPipPos()
                     loadEpg()
+                    if (stale) refreshSilently(p)
                     // Kaldığı yerden devam: son oturum oynatıcıdayken kapandıysa doğrudan oynatıcıyı aç
                     val resume = startupPending && restoreLast && tiles.any { it != null } &&
                         prefs.getBoolean(key("resumePlayer"), false)
@@ -378,6 +438,37 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
                 error = "“${p.name}” açılamadı: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 if (loadToken === token) { loadingId = null; loadStatus = ""; startupPending = false }
+            }
+        }
+    }
+
+    /**
+     * Önbellek eskiyse listeyi arka planda yeniler; ekranı kesmeden yeni içeriği yerine koyar.
+     * Hata olursa sessizce geçilir (eski liste çalışmaya devam eder).
+     */
+    private fun refreshSilently(p: Profile) {
+        refreshJob?.cancel()
+        val c = client
+        refreshJob = viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val (pl, sec) = withContext(Dispatchers.IO) {
+                    val cache = File(app.filesDir, "pl_${p.id}.m3u")
+                    val bin = File(app.filesDir, "pl_${p.id}.bin")
+                    fetchToCache(c, p.url.trim(), cache, app, { !isActive }) { }
+                    val playlist = cache.bufferedReader().useLines { M3uParser.parse(it) }
+                    runCatching { PlaylistBin.write(bin, cache, playlist) }
+                    playlist to buildSections(playlist.channels, groupOptions)
+                }
+                if (current?.id == p.id && pl.channels.isNotEmpty()) {
+                    channels = pl.channels
+                    headerEpg = pl.epgUrl
+                    sections = sec
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // sessiz: bir sonraki açılışta yeniden denenir
             }
         }
     }
@@ -421,13 +512,32 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         onBytes(total)
     }
 
-    fun changeSeriesByPlatform(v: Boolean) {
-        seriesByPlatform = v
-        prefs.edit().putBoolean("seriesByPlatform", v).apply()
+    private fun readGroupOptions(): GroupOptions {
+        fun mode(k: String, def: GroupMode) =
+            runCatching { GroupMode.valueOf(prefs.getString(k, def.name) ?: def.name) }.getOrDefault(def).allowed()
+        return GroupOptions(
+            live = mode("gm_live", GroupMode.AUTO),
+            movies = mode("gm_movies", GroupMode.AUTO),
+            series = mode("gm_series", GroupMode.AUTO),
+            moviesRecent = prefs.getBoolean("gm_movies_recent", true),
+            moviesNew = prefs.getBoolean("gm_movies_new", true),
+            seriesRecent = prefs.getBoolean("gm_series_recent", true)
+        )
+    }
+
+    /** Alt kategori düzenini değiştirir; liste yeniden indirilmeden gruplar yeniden kurulur. */
+    fun changeGroupOptions(o: GroupOptions) {
+        val n = o.copy(live = o.live.allowed(), movies = o.movies.allowed(), series = o.series.allowed())
+        groupOptions = n
+        prefs.edit()
+            .putString("gm_live", n.live.name).putString("gm_movies", n.movies.name).putString("gm_series", n.series.name)
+            .putBoolean("gm_movies_recent", n.moviesRecent).putBoolean("gm_movies_new", n.moviesNew)
+            .putBoolean("gm_series_recent", n.seriesRecent)
+            .apply()
         val ch = channels
         if (ch.isEmpty()) return
         viewModelScope.launch {
-            sections = withContext(Dispatchers.Default) { buildSections(ch, v) }
+            sections = withContext(Dispatchers.Default) { buildSections(ch, n) }
             browseStates.clear()
         }
     }
@@ -448,7 +558,7 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         parentalPinHash = null
         autoLockAdult = true; hideLocked = false; protectSettings = false
         showClock = true; showSpeed = true; restoreLast = true; resizeMode = RESIZE_FIT; autoLogin = true
-        seriesByPlatform = false
+        groupOptions = GroupOptions()
         tvLargeFocus = true; tvComfortableRows = true; tvSingleLive = false
         updateNet(NetSettings())
         updater.changeAutoCheck(true)
@@ -515,6 +625,32 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         return all.filter { it.group.substringBefore(" · ") in ok }
     }
 
+    /** "Son eklenenler" grubu gösterilsin mi? (filmler ve diziler) */
+    fun hasRecent(kind: ContentType): Boolean = when (kind) {
+        ContentType.MOVIE -> groupOptions.moviesRecent && sections.movies.isNotEmpty()
+        ContentType.SERIES -> groupOptions.seriesRecent && sections.series.isNotEmpty()
+        ContentType.LIVE -> false
+    }
+
+    /** "Yeni vizyon" grubu gösterilsin mi? (yalnızca filmler; yıl bilgisi olan film varsa) */
+    fun hasNew(kind: ContentType): Boolean =
+        kind == ContentType.MOVIE && groupOptions.moviesNew && sections.movies.any { it.year > 0 }
+
+    /** Sanal grupların içeriği: en yeniler üstte. Gizli/kilitli gruplar dışarıda tutulur. */
+    fun virtualEntries(kind: ContentType, key: String): List<Entry> {
+        val base = entriesOf(kind)
+        return when (key) {
+            RECENT_KEY -> base.sortedByDescending { it.order }.take(RECENT_LIMIT)
+            NEW_KEY -> {
+                val y = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                var l = base.filter { it.year == y }
+                if (l.size < 20) l = base.filter { it.year in (y - 1)..y }
+                l.sortedByDescending { it.order }
+            }
+            else -> emptyList()
+        }
+    }
+
     /** Liste filtrelerinden biri değişince ekranların yeniden hesaplaması için anahtar. */
     val filterKey: Any
         get() = listOf(groupOrder, hiddenGroups, lockedGroups, unlocked, parentalPinHash, autoLockAdult, hideLocked)
@@ -555,7 +691,7 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
     /** Tek alt grup varsa doğrudan içeriğe, birden fazlaysa alt grup listesine git. */
     fun openCategory(kind: ContentType) {
         navigate(
-            if (visibleGroups(kind).size <= 1) Screen.Items(kind, null)
+            if (visibleGroups(kind).size <= 1 && !hasRecent(kind) && !hasNew(kind)) Screen.Items(kind, null)
             else when (kind) {
                 ContentType.LIVE -> Screen.Live
                 ContentType.MOVIE -> Screen.Movies
@@ -788,22 +924,43 @@ class SmsplayersViewModel(app: Application) : AndroidViewModel(app) {
         // tvg-id'si olmayan kanallar kanal adıyla eşleştirilir
         val wantedNames = live.filter { it.tvgId == null }.map { EpgParser.key(it.name) }.filter { it.isNotEmpty() }.toSet()
         if (url.isBlank() || (wanted.isEmpty() && wantedNames.isEmpty())) return
+        val pid = current?.id ?: return
         epgJob?.cancel()
         epgLoading = true
         val c = client
+        val app = getApplication<Application>()
         epgJob = viewModelScope.launch {
             try {
+                // Açılışta önce kanal / liste öncelikli: rehber birkaç saniye sonra yüklenir
+                delay(2500)
                 val data = withContext(Dispatchers.IO) {
-                    c.newCall(Request.Builder().url(url).build()).execute().use { resp ->
-                        if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
-                        val raw = BufferedInputStream(resp.body!!.byteStream())
-                        raw.mark(2)
-                        val b1 = raw.read(); val b2 = raw.read()
-                        raw.reset()
-                        val stream: InputStream =
-                            if (b1 == 0x1f && b2 == 0x8b) GZIPInputStream(raw) else raw
-                        EpgParser.parse(stream, wanted, wantedNames)
+                    val file = File(app.filesDir, "pl_epg_$pid.xml")
+                    val fresh = file.exists() && file.length() > 0 &&
+                        System.currentTimeMillis() - file.lastModified() < EPG_TTL_MS
+                    if (!fresh) {
+                        val tmp = File(file.path + ".tmp")
+                        try {
+                            c.newCall(Request.Builder().url(url).build()).execute().use { resp ->
+                                if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+                                resp.body!!.byteStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                            }
+                            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // ağ yoksa eski rehber dosyası kullanılır
+                            if (!file.exists() || file.length() == 0L) throw e
+                        } finally {
+                            tmp.delete()
+                        }
                     }
+                    val raw = BufferedInputStream(file.inputStream())
+                    raw.mark(2)
+                    val b1 = raw.read(); val b2 = raw.read()
+                    raw.reset()
+                    val stream: InputStream =
+                        if (b1 == 0x1f && b2 == 0x8b) GZIPInputStream(raw) else raw
+                    stream.use { EpgParser.parse(it, wanted, wantedNames) }
                 }
                 epg = data.byChannel
                 epgNames = data.nameToId

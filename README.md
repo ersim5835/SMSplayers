@@ -1,132 +1,145 @@
-# SMSplayers 2.0 (Android + Android TV / Kotlin)
+# SMSplayers
 
-Jetpack Compose + Media3 ExoPlayer ile **kullanıcı tarafından sağlanan** M3U/M3U8 listelerini oynatan bir medya oynatıcısı.
+[![Son sürüm](https://img.shields.io/github/v/release/ersim5835/SMSplayers?label=son%20s%C3%BCr%C3%BCm)](https://github.com/ersim5835/SMSplayers/releases/latest)
+![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android%20TV-uyumlu-1A73E8)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+
+**Kendi M3U / M3U8 listenizi ve Xtream Codes hesabınızı oynatan medya oynatıcı.** Android telefon, tablet ve Android TV için; Jetpack Compose ve Media3 ExoPlayer ile yazıldı.
+
+> ⚠️ **Uygulama hiçbir kanal, film, dizi veya liste sunmaz, satmaz, barındırmaz.** Yalnızca sizin eklediğiniz listeyi oynatır. Aşağıdaki [yasal uyarıyı](#️-yasal-uyarı) okuyun.
 
 ---
 
-## ⚠️ Yasal Uyarı / Sorumluluk Reddi
+## İndirme ve kurulum
+
+1. [**Releases**](https://github.com/ersim5835/SMSplayers/releases/latest) sayfasından en son `SMSplayers-vX.Y-full.apk` dosyasını indirin.
+2. Telefonda açıp kurun. Android "bilinmeyen kaynaklardan yükleme" izni isterse verin.
+3. Android TV için APK'yı USB ile ya da `adb install SMSplayers-vX.Y-full.apk` komutuyla kurabilirsiniz.
+4. Uygulamayı açın, kullanım koşullarını kabul edin, **Kullanıcı ekle** ile listenizi tanıtın.
+
+**Güncelleme:** APK sürümü, **Ayarlar → Hakkında → Güncelleme** bölümünden GitHub'daki yeni sürümü denetler (açılışta günde en fazla bir kez, kapatılabilir). İndirilen dosya kurulmadan önce SHA-256, paket adı, sürüm kodu ve imza anahtarı açısından doğrulanır.
+
+## Özellikler
+
+**Giriş ve listeler**
+- Birden fazla kullanıcı profili (her birinin kendi listesi, rengi ve ayarları)
+- Giriş yöntemleri: M3U adresi, cihazdan `.m3u` dosyası, **Xtream Codes** (sunucu, kullanıcı adı, şifre)
+- Hızlı açılış: ayrıştırılmış liste ve rehber önbelleği, ağı beklemeden otomatik giriş (eskiyse arka planda yenilenir)
+- Kanallar / Filmler / Diziler kategorileri, arama, favoriler
+- **Alt kategoriler** seçilebilir: kanallarda ülke › tür / listedeki gruplar / A–Z, filmlerde yıla göre / türe göre / A–Z, dizilerde A–Z / listedeki gruplar (APK sürümünde ayrıca platforma göre)
+- Filmlerde **Yeni vizyon** ve **Son eklenenler** grupları; dizilerde sezon / bölüm listesi
+- EPG (program rehberi, XMLTV), şimdi / sonra gösterimi
+
+**Oynatıcı**
+- Media3 ExoPlayer: HLS, DASH, TS ve yaygın video biçimleri
+- Kalite, ses ve altyazı seçimi, oynatma hızı
+- **1–6 ekran** birden izleme (çoklu ekran), kare seçimi, ses seçili karede
+- Film / dizi kaldığı yerden devam, hızlı kanal geçişi
+- Resim içinde resim (PiP), **Chromecast**, kulaklık çıkınca durma
+- Android TV: Leanback, uzaktan kumanda (D-pad) uyumlu gezinme
+
+**Gizlilik ve ağ**
+- Ebeveyn denetimi: PIN, kilitlenebilen gruplar, yetişkin içerik kilidi
+- Liste adresleri, PIN ve parolalar Android Keystore (AES-256-GCM) ile şifreli saklanır
+- DNS-over-HTTPS, proxy, özel User-Agent; **APK sürümünde** ek olarak WireGuard VPN
+- Hesap, analitik veya izleme yok; veriler yalnızca cihazda kalır
+- Arayüz Türkçe ve İngilizce
+
+## Sürümler (flavor)
+
+| Sürüm | Reklam | VPN | Dağıtım |
+|---|---|---|---|
+| **full** (APK) | yok | WireGuard + ek User-Agent seçenekleri | GitHub Releases |
+| **play** | AdMob banner (yalnızca telefon) | yok | Google Play, ücretsiz |
+| **pro** | yok | yok | Google Play, reklamsız (`.pro`) |
+
+Uygulama içi güncelleme yalnızca **full** sürümdedir. Play sürümlerini Google Play günceller (Play politikası gereği uygulama kendini güncelleyemez). Ayrıntılar: [`PLAY_STORE_NOTES.md`](PLAY_STORE_NOTES.md)
+
+## Kaynaktan derleme
+
+Gereksinimler: Android Studio (güncel sürüm) ve JDK 17.
+
+```bash
+git clone https://github.com/ersim5835/SMSplayers.git
+```
+
+1. Android Studio'da klasörü **Open** ile açın (yolunda Türkçe karakter olmasın), Gradle senkronizasyonunu bekleyin.
+2. Cihaz seçip **Run** deyin ya da komut satırından:
+
+```bash
+gradle assembleFullDebug        # APK (VPN'li), hata ayıklama
+gradle assembleFullRelease      # imzalı APK (keystore gerekir)
+gradle bundlePlayRelease        # Google Play AAB (reklamlı)
+gradle bundleProRelease         # Google Play AAB (reklamsız)
+```
+
+`gradle-wrapper.jar` depoda yoktur; Android Studio Gradle'ı kendisi indirir ya da `gradle wrapper --gradle-version 8.11.1` çalıştırın.
+
+**İmzalı derleme için** `keystore.properties.example` dosyasını `keystore.properties` olarak kopyalayıp doldurun. Anahtar ve parolalar **asla depoya eklenmez** (`.gitignore` dışarıda bırakır).
+
+## Yeni sürüm yayınlama (GitHub Actions)
+
+`v*` etiketi gönderilince `.github/workflows/release.yml` tam APK'yı derler, imzalar ve **Releases** sayfasına yükler.
+
+```bash
+# app/build.gradle.kts içinde versionCode / versionName güncellendikten sonra
+git commit -am "SMSplayers 2.15"
+git tag v2.15
+git push origin master --tags
+```
+
+Etiket (`v2.15`) ile `versionName` (`2.15`) aynı olmalıdır, değilse derleme durur. Kurulum adımları (GitHub Secrets, imza anahtarı, `UPDATE_REPO`): [`GITHUB_GUNCELLEME.md`](GITHUB_GUNCELLEME.md)
+
+## Proje yapısı
+
+```
+app/src/main/    ortak kod (arayüz, oynatıcı, liste ayrıştırma, ayarlar)
+app/src/full/    APK sürümü: WireGuard VPN, GitHub güncelleyici
+app/src/play/    Play sürümleri için VPN / güncelleyici boş karşılıkları
+app/src/ads/     reklamlı (play) sürüm: AdMob
+app/src/noads/   reklamsız sürümler
+legal/           sorumluluk reddi, kullanım koşulları, gizlilik politikası (HTML)
+store/           mağaza görselleri
+.github/         sürüm yayınlama iş akışı
+```
+
+Sürüm geçmişi: [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## ⚠️ Yasal uyarı
 
 **Bu uygulama hiçbir kanal listesi, canlı yayın, film veya dizi içeriği sunmaz, satmaz veya barındırmaz.**
 
-- Tüm M3U / M3U8 listeleri **yalnızca kullanıcı** tarafından eklenir.
-- Listelerin ve içeriklerin yasallığı **tamamen kullanıcının sorumluluğundadır**.
-- Telif hakkıyla korunan yayınları izleme hakkınız yoksa bu uygulamayı o amaçla kullanmayın.
+- Tüm M3U / M3U8 listeleri ve Xtream hesapları **yalnızca kullanıcı** tarafından eklenir.
+- Listelerin ve içeriklerin yasallığı **tamamen kullanıcının sorumluluğundadır**. Telif hakkıyla korunan yayınları izleme hakkınız yoksa uygulamayı o amaçla kullanmayın.
 - Geliştirici, kullanıcı listeleri veya üçüncü taraf sunucular nedeniyle oluşacak hukuki / mali sonuçlardan **sorumlu değildir**.
-- Uygulama üzerinden “premium üyelik”, “spor paketi”, “sinema paketi” vb. adlarla telifli içerik satışı veya vaadi **yasaktır** ve Google Play / yasal yaptırımlara yol açabilir.
+- Uygulama üzerinden telifli içerik satışı veya vaadi (ör. "premium paket", "spor paketi") yapılamaz.
+- Uygulamada adı geçen platform ve kanal isimleri yalnızca kullanıcının kendi listesini gruplamaya yarar; ilgili markalarla bağlantı veya ortaklık yoktur.
 
-İlk açılışta kullanıcı **Sorumluluk Reddi**, **Kullanım Koşulları** ve **Gizlilik Politikası**nı (TR + EN) kabul etmek zorundadır. Metinler **Ayarlar → Yasal / Legal** bölümünde her zaman okunabilir.
+İlk açılışta **Sorumluluk Reddi**, **Kullanım Koşulları** ve **Gizlilik Politikası** (TR + EN) kabul edilir; metinler **Ayarlar → Yasal** bölümünde ve [`legal/`](legal/) klasöründe bulunur.
 
-### Gizlilik (özet)
-- Hesap / analitik / reklam izleme yok
-- Listeler, PIN, ayarlar yalnızca cihazda
-- Geliştirici sunucusuna veri gönderilmez
-- Cast kullanılıyorsa Google Play Hizmetleri’nin kendi politikası geçerli
-
-Google Play’e yüklerken:
-- Açıklamada Netflix, HBO, Sky, DAZN vb. marka isimlerini **anahtar kelime olarak kullanmayın**.
-- “Hazır kanallar”, “binlerce kanal ücretsiz” gibi ifadelerden kaçının.
-- Yalnızca “kendi M3U listenizi oynatın” mesajını verin.
+### Gizlilik özeti
+- Hesap, analitik veya reklam izleme yok (Play'in ücretsiz sürümündeki AdMob reklamları hariç)
+- Listeler, PIN ve ayarlar yalnızca cihazda; geliştirici sunucusuna veri gönderilmez
+- Üçüncü taraf bağlantıları: kullanıcının eklediği liste sunucuları, seçilen DNS sağlayıcısı, isteğe bağlı bağlantı testi (ipinfo.io), Chromecast kullanılırsa Google Play Hizmetleri, APK sürümünde güncelleme denetimi için GitHub (`api.github.com`)
 
 ---
 
-## Düzeltmeler (v2.0)
+## English summary
 
-- ✅ Gradle Wrapper, buildTypes (debug/release), R8 + ProGuard
-- ✅ Android 14+ VPN / Foreground Service izinleri
-- ✅ Network Security Config, Cast dependency, NDK ABI filtreleri
-- ✅ **Yasal koruma:** İlk açılış onayı, Sorumluluk Reddi, ToS, Gizlilik Politikası (TR+EN), Ayarlar → Yasal
-- ✅ Platform isimlerinin tanıtım dilinden arındırılması (yalnızca kullanıcı listesi gruplama yardımcısı)
+**SMSplayers** is a media player for Android, Android TV and tablets that plays **your own** M3U / M3U8 playlists and Xtream Codes accounts. It ships **no channels or content**; you are responsible for the playlists you add.
 
----
+- Multiple user profiles, sign-in by M3U URL, local file or Xtream Codes
+- Live / Movies / Series with selectable sub-categories, "New releases" and "Recently added" lists, favourites, search, EPG
+- ExoPlayer-based player: quality / audio / subtitle selection, up to 6 simultaneous screens, PiP, Chromecast, resume playback
+- Parental PIN, encrypted local storage (Android Keystore), DNS-over-HTTPS, proxy; WireGuard VPN in the APK build
+- Android TV remote-friendly UI; Turkish and English interface
+- The APK build can update itself from GitHub Releases (verified by SHA-256, package name, version code and signing key)
 
-## Çalıştırma
+Download the latest APK from [Releases](https://github.com/ersim5835/SMSplayers/releases/latest).
 
-1. Android Studio’da klasörü **Open** ile açın.
-2. Gradle senkronizasyonunu bekleyin.
-3. Run.
+## Lisans
 
-### Release APK
-
-**Build → Generate Signed Bundle / APK** → release.
-
-```bash
-./gradlew assembleRelease
-```
-
----
-
-## Özellikler (özet)
-
-- Kullanıcı profilleri (her biri kendi M3U adresi)
-- Kanallar / Filmler / Diziler kategorileri
-- EPG (isteğe bağlı)
-- WireGuard VPN, DNS-over-HTTPS, Proxy, özel User-Agent
-- Ebeveyn denetimi (PIN)
-- Chromecast
-- Android TV (Leanback)
-
----
-
-## Notlar
-
-- Uygulama kendi VPN sunucusu veya hazır liste sağlamaz.
-- Yalnızca izleme hakkınız olan listeleri kullanın.
-- Paket adı şu an `com.smsplayers.app` – mağaza yayını öncesi değiştirin.
-
-
-## v2.1 değişiklikleri (kod incelemesi düzeltmeleri)
-- Çoklu ekran telefonda tekrar çalışıyor ("tek ekran" ayarı yalnızca Android TV'de).
-- Orijinal group-title korunuyor: platform gruplaması (Netflix, Disney…) ve yetişkin içerik kilidi çalışıyor.
-- Türkçe büyük/küçük harf (İ/ı) eşleşme hatası giderildi; ülke tespiti sıkılaştırıldı.
-- PIN: rastgele tuzlu PBKDF2 + 5 yanlışta 60 sn bekleme. Yedekleme kapatıldı, kullanıcı CA'sı yalnızca debug'da.
-- Ses odağı, kulaklık çıkınca durma, arka planda duraklatma, PiP, tam ekranda sistem çubuklarını gizleme.
-- Film/dizi kaldığı yerden devam, "Tekrar dene" düğmesi, 5xx/429 otomatik yeniden deneme.
-- Çevrimdışı liste önbelleği ve cihazdan .m3u dosyası seçme.
-- targetSdk 36 (Play gereği) ve güncel araç sürümleri.
-
-## Derleme
-gradle-wrapper.jar pakette yok. Android Studio'da projeyi açın (Gradle'ı kendisi indirir) ya da
-`gradle wrapper --gradle-version 8.11.1` çalıştırın. JDK 17 gerekir.
-
-## v2.2 değişiklikleri
-- WireGuard anahtarı, proxy parolası ve kullanıcı listesi (adresler dahil) Android Keystore AES-256-GCM ile şifreleniyor; eski düz kayıtlar otomatik taşınıyor.
-- EPG: tvg-id yoksa kanal adı (XMLTV display-name) ile eşleşme, 24 saatlik akış ve oynatıcıda "Program rehberi" penceresi.
-- Chromecast: özel başlık / VPN varken yayın açılmayabileceğine dair uyarı (alıcı cihaz yayını doğrudan çeker; bu Cast'in kısıtıdır).
-- Platform rozetleri marka rengi yerine nötr renkle çiziliyor; yasal metne marka bağlantısızlık notu eklendi.
-- Arayüz Türkçe + İngilizce: cihaz dili Türkçe değilse `I18nDict.kt` sözlüğündeki İngilizce metinler gösterilir.
-- `./gradlew`, wrapper jar yoksa sistemdeki `gradle`'a düşer.
-
-## v2.3: Play / Tam sürüm ayrımı
-- `play` flavor: uygulama içi VPN yok, WireGuard bağımlılığı yok, `VpnService` hiç kullanılmıyor.
-- `full` flavor: WireGuard VPN + VLC/Tarayıcı User-Agent seçenekleri (APK dağıtımı).
-- Varsayılanlar: DNS = Sistem, User-Agent = uygulamanın kendi kimliği.
-- DNS metni "engel aşma" yerine gizlilik olarak yeniden yazıldı.
-- Derleme: `./gradlew bundlePlayRelease` (Play) · `./gradlew assembleFullRelease` (APK). Ayrıntı: PLAY_STORE_NOTES.md
-
-## v2.6
-- Ana ekran yeniden tasarlandı (küçük kartlar) + izleyicinin seçtiği 5 hızlı erişim kanalı; seçili öğe her yerde kırmızı.
-- Canlı yayında tüm ülkelerde alt gruplar (Spor, Haber, Müzik…); diziler yalnızca alfabetik; platform gruplaması kaldırıldı.
-- TV oynatıcı: çoklu ekranda yön tuşlarıyla kare seçimi, "Ekran" ve "Süreye git" (sayısal giriş), ilerleme çubuğu seçimi, panelle birlikte kaybolan geri düğmesi.
-- Hızlı kanal açılışı (DNS önbelleği, 1 sn tamponla başlama, TS hızlı başlangıç). Açılışta otomatik giriş + kaldığı yerden devam.
-- Ayar menüleri daha küçük ve yumuşak. Yeni simge: "SMS" + şimşek.
-- Flavor: `play` (reklamlı), `pro` (reklamsız Play), `full` (APK, VPN). Ayrıntı: PLAY_STORE_NOTES.md
-
-## v2.11 (kod incelemesi + GitHub güncelleme)
-- **Tam (APK) sürüm:** Ayarlar → Hakkında'da GitHub Releases üzerinden uygulama içi güncelleme (SHA-256, paket adı,
-  sürüm kodu ve imza doğrulamalı). Play / Pro sürümlerinde yoktur. Kurulum: `GITHUB_GUNCELLEME.md`.
-- `.github/workflows/release.yml`: `v*` etiketi gönderilince tam APK'yı derleyip imzalar ve Release olarak yayınlar.
-- Düzeltme: "Tüm verileri sil"den sonra diziler yeniden platform (marka) gruplarına düşüyordu; artık alfabetik kalır.
-- Düzeltme: kullanıcı değiştirirken eski kullanıcının EPG'si yeni listenin üstüne yazılabiliyordu.
-- Düzeltme: gizlilik metninin İngilizce kısmında DNS-over-HTTPS, bağlantı testi (ipinfo.io) ve reklam maddeleri eksikti.
-
-## v2.12
-- TV: menülerde ve kanal listelerinde ilk OK basışının yalnızca odağı kurması (çift tıklama gerekmesi) düzeltildi:
-  alt grup satırlarında `focusRequester` yanlış sırada ve çift `focusable` vardı; ana sayfada başlangıç odağı yoktu;
-  odak istekleri ekran hazır olana kadar yeniden denenir (`FocusUtil.kt`).
-- Güncelleme deposu (`UPDATE_REPO`) ve GitHub Actions SDK-lisans adımı ayarlandı.
-
-## v2.13
-- Liste satırlarında seçili öğe artık görünür: `ListItem` kendi dolgu rengini arka plan modifier'ının üstüne çizdiği için
-  vurgu görünmüyordu; renk `ListItemDefaults.colors(containerColor = ...)` ile veriliyor.
-- Seçim/odak rengi kırmızıdan maviye alındı (`Brand.Select`, Theme.kt).
-- Telefonda ilk satır, henüz bir şey seçilmeden "seçili" görünmez; TV'de kumanda imleci eskisi gibi vurgulanır.
+Henüz bir açık kaynak lisansı eklenmedi; bu durumda varsayılan olarak tüm hakları saklıdır. Kodu paylaşmak istediğiniz koşulları belirtmek için depoya bir `LICENSE` dosyası ekleyin.

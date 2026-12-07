@@ -832,6 +832,8 @@ fun GroupsScreen(vm: SmsplayersViewModel, kind: ContentType) {
     val groups = remember(sec, fk) { vm.visibleGroups(kind) }
     val st = vm.groupState(kind)
     val favCount = remember(entries, vm.favorites) { entries.count { (it.channel?.url ?: "") in vm.favorites } }
+    val newCount = remember(sec, fk, vm.groupOptions) { if (vm.hasNew(kind)) vm.virtualEntries(kind, NEW_KEY).size else 0 }
+    val recentCount = remember(entries, vm.groupOptions) { if (vm.hasRecent(kind)) minOf(entries.size, RECENT_LIMIT) else 0 }
     val shown = remember(groups, st.query) {
         groups.filter { st.query.isBlank() || it.name.contains(st.query, ignoreCase = true) }
     }
@@ -917,6 +919,22 @@ fun GroupsScreen(vm: SmsplayersViewModel, kind: ContentType) {
                     )
                 }
             }
+            if (newCount > 0) {
+                item {
+                    GroupRow(
+                        { IconBadge(Icons.Default.NewReleases, Brand.Pink) }, "Yeni vizyon", newCount,
+                        onClick = { vm.navigate(Screen.Items(kind, NEW_KEY)) }
+                    )
+                }
+            }
+            if (recentCount > 0) {
+                item {
+                    GroupRow(
+                        { IconBadge(Icons.Default.History, Brand.Cyan) }, "Son eklenenler", recentCount,
+                        onClick = { vm.navigate(Screen.Items(kind, RECENT_KEY)) }
+                    )
+                }
+            }
             items(shown, key = { it.name }) { g ->
                 val locked = vm.isLocked(kind, g.name) && !vm.isUnlocked(kind, g.name)
                 val (ic, col) = categoryIcon(g.name)
@@ -982,12 +1000,15 @@ fun ItemsRoute(vm: SmsplayersViewModel, s: Screen.Items, nowMs: Long) {
         when (s.group) {
             null -> vm.entriesOf(s.kind)
             FAV_KEY -> vm.entriesOf(s.kind).filter { (it.channel?.url ?: "") in vm.favorites }
+            RECENT_KEY, NEW_KEY -> vm.virtualEntries(s.kind, s.group ?: "")
             else -> vm.allEntries(s.kind).filter { it.group == s.group }
         }
     }
     val title = when (s.group) {
         null -> kindTitle(s.kind)
         FAV_KEY -> "Favoriler"
+        RECENT_KEY -> "Son eklenenler"
+        NEW_KEY -> "Yeni vizyon"
         else -> s.group
     }
     BrowseScreen(title, entries, vm.browseState(s.kind, s.group), vm, nowMs) { e ->

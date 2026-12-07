@@ -209,7 +209,7 @@ private fun AddProfileCard(onClick: () -> Unit) {
                 ) { Icon(Icons.Default.Add, null, Modifier.size(40.dp), tint = Brand.Orange) }
                 Spacer(Modifier.height(12.dp))
                 Text("Kullanıcı ekle", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
-                Text("M3U adresiyle", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("M3U · Xtream · dosya", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
